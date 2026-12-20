@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "dialect": "postgresql",
+  "id": "9ba649a8-23ba-43dc-9ecc-fe6d87e1a8a2",
+  "prev_id": null,
+  "schemas": [],
+  "enums": {},
+  "tables": {
+    "public.users": {
+      "schema": "public",
+      "name": "users",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "not_null": true,
+          "default": null
+        },
+        "email": {
+          "name": "email",
+          "type": "character varying(255)",
+          "not_null": true,
+          "default": null
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "character varying(255)",
+          "not_null": true,
+          "default": null
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "not_null": true,
+          "default": "now()"
+        }
+      },
+      "primary_key": {
+        "name": "users_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": {
+        "users_email_key": {
+          "name": "users_email_key",
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "checks": {},
+      "foreign_keys": {},
+      "indexes": {}
+    }
+  }
+}

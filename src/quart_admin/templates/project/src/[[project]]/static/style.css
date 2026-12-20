@@ -1,0 +1,111 @@
+:root {
+  color-scheme: light dark;
+  --accent: #ec5a3b;
+  --muted: color-mix(in srgb, currentColor 12%, transparent);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+}
+
+.container {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  height: 4rem;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+nav form {
+  margin: 0;
+}
+
+a,
+.link {
+  color: var(--accent);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+main {
+  padding-block: 3rem;
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.25em;
+  background: var(--muted);
+}
+
+button,
+.button {
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  max-width: 24rem;
+  margin: 0 auto;
+}
+
+.card h1 {
+  margin: 0;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+input:not([type="checkbox"]) {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+.error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}

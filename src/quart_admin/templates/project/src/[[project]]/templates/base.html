@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}[[ project ]]{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="container">
+    <a class="brand" href="{{ url_for('main.index') }}">[[ project ]]</a>
+    <nav>
+[% if api %]
+      <a href="/docs">API docs</a>
+[% endif %]
+[% if auth %]
+      {% if user %}
+        <a href="{{ url_for('auth.account') }}">{{ user.email }}</a>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link">Log out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login_form') }}">Log in</a>
+        <a class="button" href="{{ url_for('auth.signup_form') }}">Sign up</a>
+      {% endif %}
+[% else %]
+      <a href="https://quart.palletsprojects.com" target="_blank" rel="noopener">Quart docs</a>
+[% endif %]
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

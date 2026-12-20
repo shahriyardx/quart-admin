@@ -1,0 +1,27 @@
+"""Database models.
+
+After you change them, make and apply a migration:
+
+    uv run alembic revision --autogenerate -m "describe the change"
+    uv run alembic upgrade head
+
+Every model must inherit from db.Base.
+"""
+[% if auth %]
+
+from datetime import datetime
+
+from sqlalchemy import String, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+[% endif %]

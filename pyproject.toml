@@ -1,13 +1,13 @@
 [project]
 name = "quart-admin"
 version = "4.0.0"
-description = "Create production-ready Quart projects in seconds"
+description = "Create production-ready Quart projects in seconds: database, auth, API, Docker and CI"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Md Shahriyar Alam", email = "contact@shahriyar.dev" }]
 requires-python = ">=3.11"
-dependencies = ["click>=8.1"]
+dependencies = ["click>=8.1", "jinja2>=3.1", "questionary>=2.0"]
 keywords = ["quart", "scaffold", "cli", "asyncio", "web"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -30,8 +30,22 @@ Source = "https://github.com/shahriyardx/quart-admin"
 Issues = "https://github.com/shahriyardx/quart-admin/issues"
 
 [dependency-groups]
-# quart and pytest-asyncio are here so the tests can run the generated project's own test suite.
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "quart>=0.20", "ruff>=0.8"]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    # Everything a generated project uses, so the tests can run its own test suite.
+    "aiosqlite>=0.20",
+    "alembic>=1.16",
+    "mizzle>=0.4.1,<0.5; python_version >= '3.12'",
+    "python-dotenv>=1.0",
+    "quart>=0.20",
+    "quart-auth>=0.11",
+    "quart-cors>=0.8",
+    "quart-rate-limiter>=0.11",
+    "quart-schema[pydantic]>=0.21",
+    "sqlalchemy[asyncio]>=2.0",
+]
 
 [build-system]
 requires = ["hatchling>=1.27"]

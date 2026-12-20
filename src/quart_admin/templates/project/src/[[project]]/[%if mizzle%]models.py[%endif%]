@@ -1,0 +1,24 @@
+"""Database tables.
+
+After you change them, make and apply a migration:
+
+    uv run mizzle generate --name describe_the_change
+    uv run mizzle migrate
+
+Tables use mizzle: https://mizzle.readthedocs.io
+"""
+[% if auth %]
+
+from typing import final
+
+from mizzle import Table, sql
+from mizzle.pg import serial, timestamp, varchar
+
+
+@final
+class User(Table, name="users"):
+    id = serial().primary_key()
+    email = varchar(255).not_null().unique()
+    password_hash = varchar(255).not_null()
+    created_at = timestamp(tz=True).not_null().default(sql("now()"))
+[% endif %]

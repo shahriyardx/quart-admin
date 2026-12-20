@@ -1,0 +1,35 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      QUART_SECRET_KEY: ${QUART_SECRET_KEY:?Set QUART_SECRET_KEY in .env}
+[% if db %]
+      QUART_DATABASE_URL: postgresql[% if sqlalchemy %]+asyncpg[% endif %]://app:app@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      # Local development only. Use real secrets in production.
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+[% if mizzle %]
+    ports:
+      - "5432:5432"  # so `uv run quart run` and the tests can reach it
+[% endif %]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  pgdata:
+[% endif %]

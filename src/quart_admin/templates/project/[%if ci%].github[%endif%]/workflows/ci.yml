@@ -1,0 +1,43 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+[% if mizzle %]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      QUART_DATABASE_URL: postgresql://app:app@localhost:5432/app
+      QUART_TEST_DATABASE_URL: postgresql://app:app@localhost:5432/app_test
+[% endif %]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+[% if mizzle %]
+      - name: Check that migrations apply and match the tables
+        run: |
+          uv run mizzle check
+          uv run mizzle migrate
+          uv run mizzle doctor
+          out=$(uv run mizzle generate --name unexpected 2>&1) || true
+          echo "$out"
+          echo "$out" | grep -q -e "No schema changes" -e "no Table classes found"
+[% elif sqlalchemy %]
+      - name: Check that migrations match the models
+        run: uv run alembic upgrade head && uv run alembic check
+        env:
+          QUART_DATABASE_URL: sqlite+aiosqlite:///ci.db
+[% endif %]

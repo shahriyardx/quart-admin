@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "index": 1,
+      "name": "0001_create_users",
+      "hash": "5134557da0907a853ae3f6eaf31f6ca7f76ff394d422523aa335e843e856630e",
+      "created_at": "2026-12-20T07:47:18+00:00"
+    }
+  ]
+}

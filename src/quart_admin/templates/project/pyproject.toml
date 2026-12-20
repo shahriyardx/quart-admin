@@ -1,10 +1,30 @@
 [project]
-name = "__project__"
+name = "[[ project ]]"
 version = "0.1.0"
 description = "A Quart web app"
 readme = "README.md"
-requires-python = ">=3.11"
-dependencies = ["quart>=0.20", "python-dotenv>=1.0"]
+requires-python = "[% if mizzle %]>=3.12[% else %]>=3.11[% endif %]"
+dependencies = [
+    "quart>=0.20",
+    "python-dotenv>=1.0",
+[% if mizzle %]
+    "mizzle>=0.4.1,<0.5",
+[% endif %]
+[% if sqlalchemy %]
+    "sqlalchemy[asyncio]>=2.0",
+    "aiosqlite>=0.20",
+    "asyncpg>=0.30",
+    "alembic>=1.16",
+[% endif %]
+[% if auth %]
+    "quart-auth>=0.11",
+    "quart-rate-limiter>=0.11",
+[% endif %]
+[% if api %]
+    "quart-schema[pydantic]>=0.21",
+    "quart-cors>=0.8",
+[% endif %]
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]
@@ -19,7 +39,39 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+[% if mizzle %]
+
+[tool.mizzle]
+schema = "[[ project ]].models"
+out = "migrations"
+url_env = "QUART_DATABASE_URL"
+[% endif %]
+[% if sqlalchemy %]
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
+
+# New migrations are linted and formatted, so they pass CI.
+[% raw %]
+[[tool.alembic.post_write_hooks]]
+name = "ruff_check"
+type = "module"
+module = "ruff"
+options = "check --fix REVISION_SCRIPT_FILENAME"
+
+[[tool.alembic.post_write_hooks]]
+name = "ruff_format"
+type = "module"
+module = "ruff"
+options = "format REVISION_SCRIPT_FILENAME"
+[% endraw %]
+[% endif %]

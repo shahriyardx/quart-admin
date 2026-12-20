@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up · {{ super() }}{% endblock %}
+
+{% block content %}
+<form class="card" method="post">
+  <h1>Sign up</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Email <input type="email" name="email" value="{{ email or '' }}" autocomplete="email" required autofocus></label>
+  <label>Password <input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+  <button>Create account</button>
+  <p>Already have an account? <a href="{{ url_for('auth.login_form') }}">Log in</a></p>
+</form>
+{% endblock %}

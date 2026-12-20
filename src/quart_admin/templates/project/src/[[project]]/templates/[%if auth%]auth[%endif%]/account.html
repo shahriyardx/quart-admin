@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Account · {{ super() }}{% endblock %}
+
+{% block content %}
+<h1>Your account</h1>
+<p>You are logged in as <strong>{{ user.email }}</strong>.</p>
+<p>This page uses <code>@login_required</code>, so only logged-in users can see it.</p>
+{% endblock %}

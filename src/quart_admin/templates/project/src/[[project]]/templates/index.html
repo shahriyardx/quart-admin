@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>It works.</h1>
+<p>Edit <code>src/[[ project ]]/views.py</code> to change this page.</p>
+
+<h2>What's inside</h2>
+<ul>
+[% if db %]
+  <li><strong>Database:</strong> [% if mizzle %]mizzle (PostgreSQL) with its migrations[% else %]SQLAlchemy with Alembic migrations[% endif %]. Tables live in <code>models.py</code>.</li>
+[% endif %]
+[% if auth %]
+  <li><strong>Auth:</strong> <a href="{{ url_for('auth.signup_form') }}">sign up</a>, <a href="{{ url_for('auth.login_form') }}">log in</a>, and a <a href="{{ url_for('auth.account') }}">page that needs login</a>.</li>
+[% endif %]
+[% if api %]
+  <li><strong>API:</strong> validated JSON endpoints with <a href="/docs">interactive docs</a>.</li>
+[% endif %]
+  <li><strong>Health check:</strong> <a href="{{ url_for('main.health') }}">/health</a></li>
+  <li><strong>Apps:</strong> add a feature with <code>quart-admin startapp NAME</code>.</li>
+</ul>
+{% endblock %}

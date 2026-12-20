@@ -1,0 +1,66 @@
+"""JSON API.
+
+Interactive docs: /docs (Swagger UI), /scalar and /redocs. Schema: /openapi.json.
+"""
+
+from pydantic import BaseModel
+from quart import Blueprint
+from quart.typing import ResponseReturnValue
+[% if auth %]
+from quart_auth import Unauthorized
+[% endif %]
+from quart_cors import cors
+from quart_schema import RequestSchemaValidationError, validate_request, validate_response
+[% if auth %]
+
+from .auth import get_user
+[% endif %]
+
+bp = cors(Blueprint("api", __name__, url_prefix="/api"))
+
+# Routes here return models, which quart-schema turns into JSON. Quart's types don't know
+# that, so type checkers need the ignore comments below.
+
+
+class EchoIn(BaseModel):
+    message: str
+
+
+class EchoOut(BaseModel):
+    message: str
+    length: int
+
+
+@bp.post("/echo")  # pyright: ignore[reportArgumentType]
+@validate_request(EchoIn)
+@validate_response(EchoOut)
+async def echo(data: EchoIn) -> EchoOut:
+    """Send a message and get it back with its length."""
+    return EchoOut(message=data.message, length=len(data.message))
+[% if auth %]
+
+
+class Me(BaseModel):
+    id: int
+    email: str
+
+
+@bp.get("/me")  # pyright: ignore[reportArgumentType]
+@validate_response(Me)
+async def me() -> Me:
+    """The logged-in user. Log in through /auth/login first."""
+    user = await get_user()
+    if user is None:
+        raise Unauthorized()
+    return Me(id=user.id, email=user.email)
+
+
+@bp.errorhandler(Unauthorized)
+async def unauthorized(error: Unauthorized) -> ResponseReturnValue:
+    return {"error": "Unauthorized", "detail": "Log in first."}, 401
+[% endif %]
+
+
+@bp.errorhandler(RequestSchemaValidationError)
+async def invalid_request(error: RequestSchemaValidationError) -> ResponseReturnValue:
+    return {"error": "Invalid request", "detail": str(error.validation_error)}, 400

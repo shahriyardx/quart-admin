@@ -1,0 +1,140 @@
+"""Signup, login, logout and an example page that needs login."""
+
+from datetime import timedelta
+
+[% if mizzle %]
+from mizzle import UniqueViolation, eq
+[% endif %]
+from quart import Blueprint, Quart, g, redirect, render_template, request, url_for
+from quart.typing import ResponseReturnValue
+from quart_auth import AuthUser, Unauthorized, current_user, login_required, login_user, logout_user
+from quart_rate_limiter import rate_limit
+[% if sqlalchemy %]
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+[% endif %]
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from . import db
+from .models import User
+
+bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+MIN_PASSWORD_LENGTH = 8
+# Checked when the email is unknown, so a wrong email takes as long as a wrong password.
+DUMMY_HASH = generate_password_hash("not-a-real-password")
+
+
+async def get_user() -> User | None:
+    """The logged-in user, or None. Loaded once per request."""
+    if "user" not in g:
+        g.user = None
+        if await current_user.is_authenticated and current_user.auth_id:
+[% if mizzle %]
+            user_id = int(current_user.auth_id)
+            g.user = await db.database().query(User).find_first(where=eq(User.id, user_id))
+[% else %]
+            async with db.session() as session:
+                g.user = await session.get(User, int(current_user.auth_id))
+[% endif %]
+    return g.user
+
+
+def safe_next(target: str | None) -> str:
+    """Only redirect to paths on this site, never to another site."""
+    if target and target.startswith("/") and target[1:2] not in ("/", "\\"):
+        return target
+    return url_for("main.index")
+
+
+def init_app(app: Quart) -> None:
+    app.register_blueprint(bp)
+
+    @app.context_processor
+    async def inject_user() -> dict[str, User | None]:
+        return {"user": await get_user()}
+
+    @app.errorhandler(Unauthorized)
+    async def redirect_to_login(error: Unauthorized) -> ResponseReturnValue:
+        return redirect(url_for("auth.login_form", next=request.path))
+
+
+@bp.get("/signup")
+async def signup_form() -> str:
+    return await render_template("auth/signup.html")
+
+
+@bp.post("/signup")
+@rate_limit(5, timedelta(minutes=1))
+async def signup() -> ResponseReturnValue:
+    form = await request.form
+    email = form.get("email", "").strip().lower()
+    password = form.get("password", "")
+
+    if "@" not in email:
+        error = "Enter a valid email address."
+    elif len(password) < MIN_PASSWORD_LENGTH:
+        error = f"Use at least {MIN_PASSWORD_LENGTH} characters for your password."
+    else:
+[% if mizzle %]
+        password_hash = generate_password_hash(password)
+        try:
+            [user] = (
+                await db.database()
+                .insert(User)
+                .values(email=email, password_hash=password_hash)
+                .returning()
+            )
+        except UniqueViolation:
+[% else %]
+        user = User(email=email, password_hash=generate_password_hash(password))
+        try:
+            async with db.session() as session, session.begin():
+                session.add(user)
+        except IntegrityError:
+[% endif %]
+            error = "That email is already registered. Log in instead."
+        else:
+            login_user(AuthUser(str(user.id)))
+            return redirect(url_for("main.index"))
+
+    return await render_template("auth/signup.html", error=error, email=email), 400
+
+
+@bp.get("/login")
+async def login_form() -> str:
+    return await render_template("auth/login.html", next=request.args.get("next", ""))
+
+
+@bp.post("/login")
+@rate_limit(5, timedelta(minutes=1))
+async def login() -> ResponseReturnValue:
+    form = await request.form
+    email = form.get("email", "").strip().lower()
+[% if mizzle %]
+    user = await db.database().query(User).find_first(where=eq(User.email, email))
+[% else %]
+    async with db.session() as session:
+        user = await session.scalar(select(User).where(User.email == email))
+[% endif %]
+
+    password_hash = user.password_hash if user else DUMMY_HASH
+    if not check_password_hash(password_hash, form.get("password", "")) or user is None:
+        error = "Wrong email or password."
+        context = {"error": error, "email": email, "next": form.get("next", "")}
+        return await render_template("auth/login.html", **context), 400
+
+    login_user(AuthUser(str(user.id)), remember=bool(form.get("remember")))
+    return redirect(safe_next(form.get("next")))
+
+
+@bp.post("/logout")
+async def logout() -> ResponseReturnValue:
+    logout_user()
+    return redirect(url_for("main.index"))
+
+
+@bp.get("/account")
+@login_required
+async def account() -> str:
+    return await render_template("auth/account.html")

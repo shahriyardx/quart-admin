@@ -1,0 +1,33 @@
+"""Database setup.
+
+Open a session in a view like this:
+
+    async with db.session() as session:
+        users = (await session.scalars(select(User))).all()
+
+Models live in models.py.
+"""
+
+from quart import Quart, current_app
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
+
+DEFAULT_DATABASE_URL = "sqlite+aiosqlite:///app.db"
+
+
+class Base(DeclarativeBase):
+    """Base class for models. Alembic finds every model that inherits from it."""
+
+
+def init_app(app: Quart) -> None:
+    engine = create_async_engine(app.config.setdefault("DATABASE_URL", DEFAULT_DATABASE_URL))
+    app.extensions["db_engine"] = engine
+    app.extensions["db_sessionmaker"] = async_sessionmaker(engine, expire_on_commit=False)
+
+    @app.after_serving
+    async def dispose_engine() -> None:
+        await engine.dispose()
+
+
+def session() -> AsyncSession:
+    return current_app.extensions["db_sessionmaker"]()

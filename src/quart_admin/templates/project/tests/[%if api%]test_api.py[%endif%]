@@ -1,0 +1,36 @@
+async def test_echo(client):
+    response = await client.post("/api/echo", json={"message": "hi"})
+    assert response.status_code == 200
+    assert await response.get_json() == {"message": "hi", "length": 2}
+
+
+async def test_echo_rejects_bad_input(client):
+    response = await client.post("/api/echo", json={})
+    assert response.status_code == 400
+    assert (await response.get_json())["error"] == "Invalid request"
+
+
+async def test_unknown_api_path_returns_json(client):
+    response = await client.get("/api/no-such-thing")
+    assert response.status_code == 404
+    assert (await response.get_json())["error"] == "Not Found"
+
+
+async def test_openapi_schema(client):
+    response = await client.get("/openapi.json")
+    assert "/api/echo" in (await response.get_json())["paths"]
+[% if auth %]
+
+
+async def test_me_needs_login(client):
+    response = await client.get("/api/me")
+    assert response.status_code == 401
+    assert (await response.get_json())["error"] == "Unauthorized"
+
+
+async def test_me(client, csrf_token):
+    form = {"email": "ada@example.com", "password": "correct-horse", "csrf_token": csrf_token}
+    await client.post("/auth/signup", form=form)
+    response = await client.get("/api/me")
+    assert (await response.get_json())["email"] == "ada@example.com"
+[% endif %]

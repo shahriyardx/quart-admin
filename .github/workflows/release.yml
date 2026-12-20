@@ -1,0 +1,31 @@
+name: Release
+
+# Push a tag like v4.0.0 to publish to PyPI.
+# One-time setup: add this repo as a trusted publisher on pypi.org
+# (workflow: release.yml, environment: pypi).
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pg
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      QUART_ADMIN_TEST_POSTGRES_URL: postgresql://postgres:pg@localhost:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run pytest
+      - run: uv build
+      - run: uv publish

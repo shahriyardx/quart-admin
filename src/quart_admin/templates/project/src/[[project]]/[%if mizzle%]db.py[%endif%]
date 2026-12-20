@@ -1,0 +1,29 @@
+"""Database setup with mizzle (PostgreSQL).
+
+Use the database in a view like this:
+
+    user = await db.database().query(User).find_first(where=eq(User.email, email))
+
+Tables live in models.py.
+"""
+
+from mizzle import Database
+from quart import Quart, current_app
+
+DEFAULT_DATABASE_URL = "postgresql://app:app@localhost:5432/app"
+
+
+def init_app(app: Quart) -> None:
+    app.config.setdefault("DATABASE_URL", DEFAULT_DATABASE_URL)
+
+    @app.before_serving
+    async def connect() -> None:
+        app.extensions["db"] = await Database.connect(app.config["DATABASE_URL"])
+
+    @app.after_serving
+    async def close() -> None:
+        await app.extensions.pop("db").close()
+
+
+def database() -> Database:
+    return current_app.extensions["db"]

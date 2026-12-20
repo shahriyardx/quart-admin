@@ -11,6 +11,16 @@ jobs:
     strategy:
       matrix:
         python: ["3.11", "3.14"]
+    services:
+      postgres:  # for the mizzle projects the tests generate
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pg
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      QUART_ADMIN_TEST_POSTGRES_URL: postgresql://postgres:pg@localhost:5432
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

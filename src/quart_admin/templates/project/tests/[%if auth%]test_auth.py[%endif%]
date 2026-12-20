@@ -1,0 +1,64 @@
+EMAIL = "ada@example.com"
+PASSWORD = "correct-horse"
+
+
+async def signup(client, csrf_token, email=EMAIL, password=PASSWORD):
+    form = {"email": email, "password": password, "csrf_token": csrf_token}
+    return await client.post("/auth/signup", form=form)
+
+
+async def login(client, csrf_token, password=PASSWORD, next=""):
+    form = {"email": EMAIL, "password": password, "csrf_token": csrf_token, "next": next}
+    return await client.post("/auth/login", form=form)
+
+
+async def page(client, path="/") -> str:
+    return await (await client.get(path)).get_data(as_text=True)
+
+
+async def test_signup_logs_in(client, csrf_token):
+    response = await signup(client, csrf_token)
+    assert response.status_code == 302
+    assert EMAIL in await page(client)
+
+
+async def test_signup_rejects_bad_input(client, csrf_token):
+    assert (await signup(client, csrf_token, email="not-an-email")).status_code == 400
+    assert (await signup(client, csrf_token, password="short")).status_code == 400
+
+
+async def test_signup_rejects_taken_email(client, csrf_token):
+    await signup(client, csrf_token)
+    response = await signup(client, csrf_token)
+    assert response.status_code == 400
+    assert "already registered" in await response.get_data(as_text=True)
+
+
+async def test_logout_and_login(client, csrf_token):
+    await signup(client, csrf_token)
+    await client.post("/auth/logout", form={"csrf_token": csrf_token})
+    assert EMAIL not in await page(client)
+
+    assert (await login(client, csrf_token, password="wrong-password")).status_code == 400
+    response = await login(client, csrf_token)
+    assert response.status_code == 302
+    assert EMAIL in await page(client)
+
+
+async def test_login_redirects_only_inside_the_site(client, csrf_token):
+    await signup(client, csrf_token)
+    response = await login(client, csrf_token, next="/auth/account")
+    assert response.headers["Location"] == "/auth/account"
+    response = await login(client, csrf_token, next="//evil.example")
+    assert response.headers["Location"] == "/"
+
+
+async def test_account_page_needs_login(client):
+    response = await client.get("/auth/account")
+    assert response.status_code == 302
+    assert response.headers["Location"].startswith("/auth/login")
+
+
+async def test_login_is_rate_limited(client, csrf_token):
+    codes = [(await login(client, csrf_token, password="wrong")).status_code for _ in range(6)]
+    assert codes[-1] == 429
