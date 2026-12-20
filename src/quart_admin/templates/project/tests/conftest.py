@@ -5,16 +5,16 @@ from pathlib import Path
 [% endif %]
 import pytest
 [% if mizzle %]
+from dotenv import load_dotenv
 from mizzle import Database, DatabaseError, sql
 from mizzle.kit import migrate
 [% endif %]
 
-from [[ project ]] import create_app
+from src import create_app
 [% if mizzle %]
 
-TEST_DATABASE_URL = os.environ.get(
-    "QUART_TEST_DATABASE_URL", "postgresql://app:app@localhost:5432/app_test"
-)
+load_dotenv()
+TEST_DATABASE_URL = os.environ.get("QUART_TEST_DATABASE_URL", "")
 MIGRATIONS = Path(__file__).parent.parent / "migrations"
 
 
@@ -34,6 +34,8 @@ async def create_database(url: str) -> None:
 @pytest.fixture
 async def app():
     """An app on a migrated, empty test database. Needs Postgres running."""
+    if not TEST_DATABASE_URL:
+        pytest.fail("Set QUART_TEST_DATABASE_URL in .env (see .env.example).")
     await create_database(TEST_DATABASE_URL)
     app = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": TEST_DATABASE_URL})
     async with app.test_app():  # runs startup, which connects to the database
@@ -50,7 +52,7 @@ async def app():
             await database.execute(sql(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
         yield app
 [% elif sqlalchemy %]
-from [[ project ]].db import Base
+from src.db import Base
 
 
 @pytest.fixture

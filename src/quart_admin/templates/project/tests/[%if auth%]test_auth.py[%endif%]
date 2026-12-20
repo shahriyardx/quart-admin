@@ -49,8 +49,9 @@ async def test_login_redirects_only_inside_the_site(client, csrf_token):
     await signup(client, csrf_token)
     response = await login(client, csrf_token, next="/auth/account")
     assert response.headers["Location"] == "/auth/account"
-    response = await login(client, csrf_token, next="//evil.example")
-    assert response.headers["Location"] == "/"
+    for evil in ("//evil.example", "/\\evil.example", "/\t/evil.example", "https://evil.example"):
+        response = await login(client, csrf_token, next=evil)
+        assert response.headers["Location"] == "/", evil
 
 
 async def test_account_page_needs_login(client):

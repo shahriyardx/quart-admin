@@ -4,17 +4,14 @@ Create production-ready [Quart](https://quart.palletsprojects.com) projects in s
 Batteries included: database, auth, API docs, Docker and CI. Pick only what you need.
 
 ```
-$ quart-admin startproject
+$ quart-admin new
 ? Project name: My Site
-? Features: (space to toggle, enter to confirm)
- » ● Database  SQLAlchemy or mizzle, with migrations
-   ● Auth      signup, login, logout with quart-auth (needs Database)
-   ● API       quart-schema validation + OpenAPI docs, quart-cors
-   ● Docker    Dockerfile + compose.yaml
-   ● CI        GitHub Actions + pre-commit
-? Database library: (Use arrow keys)
- » SQLAlchemy  async, SQLite or Postgres, Alembic migrations
-   mizzle      typed async ORM, Postgres only (experimental, 0.x)
+? Database: SQLAlchemy  async, SQLite or Postgres, Alembic migrations
+? Add auth? (signup, login, logout with quart-auth) Yes
+? Add an API? (validation and OpenAPI docs with quart-schema, CORS) Yes
+? Add Docker? (Dockerfile and compose.yaml) Yes
+? Add CI? (GitHub Actions and pre-commit) Yes
+Created my-site/ with db (sqlalchemy), auth, api, docker, ci.
 ```
 
 ## Install
@@ -26,7 +23,7 @@ uv tool install quart-admin
 ## Usage
 
 ```sh
-quart-admin startproject "My Site"
+quart-admin new "My Site"
 cd my-site
 uv run alembic upgrade head   # only with Database (SQLAlchemy)
 uv run quart run
@@ -35,10 +32,10 @@ uv run quart run
 Add a feature app (a blueprint, registered automatically) inside a project:
 
 ```sh
-quart-admin startapp blog   # served at /blog/
+quart-admin app blog   # served at /blog/
 ```
 
-### Options
+### Options for `new`
 
 | Option | What it does |
 | --- | --- |
@@ -50,7 +47,9 @@ quart-admin startapp blog   # served at /blog/
 | `--force` | Replace a folder that is not empty (asks first). |
 | `--code` | Open the project in VS Code. |
 
-Without a terminal (for example in a script), `startproject` includes every feature.
+Without a terminal (for example in a script), `quart-admin new` includes every feature.
+
+The 3.x names `startproject` and `startapp` still work.
 
 ## What you get
 

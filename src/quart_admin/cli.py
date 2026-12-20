@@ -1,3 +1,4 @@
+import copy
 import re
 import secrets
 import shutil
@@ -12,18 +13,31 @@ import questionary
 
 TEMPLATES = Path(__file__).parent / "templates"
 
+# Feature key -> the yes/no question the menu asks. The database is asked separately.
 FEATURES = {
-    "db": "Database  SQLAlchemy or mizzle, with migrations",
-    "auth": "Auth      signup, login, logout with quart-auth (needs Database)",
-    "api": "API       quart-schema validation + OpenAPI docs, quart-cors",
-    "docker": "Docker    Dockerfile + compose.yaml",
-    "ci": "CI        GitHub Actions + pre-commit",
+    "db": "Database?",
+    "auth": "Add auth? (signup, login, logout with quart-auth)",
+    "api": "Add an API? (validation and OpenAPI docs with quart-schema, CORS)",
+    "docker": "Add Docker? (Dockerfile and compose.yaml)",
+    "ci": "Add CI? (GitHub Actions and pre-commit)",
 }
 NEEDS = {"auth": "db"}
 ORMS = {
     "sqlalchemy": "SQLAlchemy  async, SQLite or Postgres, Alembic migrations",
     "mizzle": "mizzle      typed async ORM, Postgres only (experimental, 0.x)",
 }
+# Plain colors that read well on any terminal theme (no reversed or filled rows).
+STYLE = questionary.Style(
+    [
+        ("qmark", "fg:ansicyan bold"),
+        ("question", "bold"),
+        ("pointer", "fg:ansicyan bold"),
+        ("highlighted", "fg:ansicyan bold"),
+        ("selected", "noreverse"),
+        ("answer", "fg:ansicyan"),
+        ("instruction", "fg:ansibrightblack"),
+    ]
+)
 # Blueprint names the project already uses.
 RESERVED_APP_NAMES = {"main", "auth", "api", "static"}
 
@@ -85,23 +99,34 @@ def ask(question: questionary.Question) -> Any:
     return answer
 
 
-def missing_needs(picked: set[str]) -> str | None:
-    for feature, needed in NEEDS.items():
-        if feature in picked and needed not in picked:
-            this, that = FEATURES[feature].split()[0], FEATURES[needed].split()[0]
-            return f"{this} needs {that}. Tick {that} or untick {this}."
-    return None
+def ask_features(orm: str | None) -> tuple[set[str], str | None]:
+    """Ask one question per feature. Returns the picked features and the database library."""
+    if orm is None:
+        choices = [questionary.Choice(text, value=key) for key, text in ORMS.items()]
+        choices.append(questionary.Choice("None", value="none"))
+        answer = ask(questionary.select("Database:", choices=choices, style=STYLE))
+        orm = None if answer == "none" else answer
+
+    picked = {"db"} if orm else set()
+    for feature, question in FEATURES.items():
+        needed = NEEDS.get(feature)
+        if feature == "db" or (needed and needed not in picked):
+            continue
+        if ask(questionary.confirm(question, default=True, style=STYLE)):
+            picked.add(feature)
+    return picked, orm
 
 
-def find_project() -> tuple[Path, str]:
-    """Find the project root and package name from the current directory or a parent."""
+def find_project() -> Path:
+    """Find the project root from the current directory or a parent."""
     cwd = Path.cwd()
     for root in (cwd, *cwd.parents):
-        found = list(root.glob("src/*/apps/__init__.py"))
-        if (root / "pyproject.toml").is_file() and len(found) == 1:
-            return root, found[0].parent.parent.name
+        if (root / "pyproject.toml").is_file() and (
+            root / "src" / "apps" / "__init__.py"
+        ).is_file():
+            return root
     raise click.ClickException(
-        "No quart-admin project found here. Run this inside a project made with `startproject`."
+        "No quart-admin project found here. Run this inside a project made with `quart-admin new`."
     )
 
 
@@ -111,7 +136,7 @@ def cli() -> None:
     """Create production-ready Quart projects in seconds."""
 
 
-@cli.command()
+@cli.command("new")
 @click.argument("name", required=False)
 @click.option(
     "-f",
@@ -131,7 +156,7 @@ def cli() -> None:
 @click.option("--force", is_flag=True, help="Replace the folder if it already has files.")
 @click.option("--git/--no-git", default=True, show_default=True, help="Run `git init`.")
 @click.option("--code", is_flag=True, help="Open the project in VS Code.")
-def startproject(
+def new(
     name: str | None,
     features: tuple[str, ...],
     orm: str | None,
@@ -152,7 +177,10 @@ def startproject(
 
     if not name:
         if interactive:
-            name = str(ask(questionary.text("Project name:", validate=lambda s: bool(s.strip()))))
+            question = questionary.text(
+                "Project name:", validate=lambda s: bool(s.strip()), style=STYLE
+            )
+            name = str(ask(question))
         else:
             name = str(click.prompt("Project name"))
     package = to_identifier(name)
@@ -162,19 +190,7 @@ def startproject(
     elif features:
         picked = set(features)
     elif interactive:
-        choices = [
-            questionary.Choice(text, value=key, checked=True) for key, text in FEATURES.items()
-        ]
-        picked = set(
-            ask(
-                questionary.checkbox(
-                    "Features:",
-                    choices=choices,
-                    instruction="(space to toggle, enter to confirm)",
-                    validate=lambda p: missing_needs(set(p)) or True,
-                )
-            )
-        )
+        picked, orm = ask_features(orm)
     else:
         picked = set(FEATURES)
 
@@ -186,11 +202,7 @@ def startproject(
             click.echo(f"{feature} needs {needed}, so {needed} is included too.")
 
     if "db" in picked and not orm:
-        if interactive:
-            choices = [questionary.Choice(text, value=key) for key, text in ORMS.items()]
-            orm = ask(questionary.select("Database library:", choices=choices))
-        else:
-            orm = "sqlalchemy"
+        orm = "sqlalchemy"
 
     dest = Path(package.replace("_", "-"))
     if dest.exists() and any(dest.iterdir()):
@@ -199,7 +211,11 @@ def startproject(
         click.confirm(f"Delete everything in {dest}/?", abort=True)
         shutil.rmtree(dest)
 
-    context = {"project": package, "secret": secrets.token_hex(32)}
+    context = {
+        "project": package,
+        "secret": secrets.token_hex(32),
+        "db_password": secrets.token_hex(16),
+    }
     context |= {feature: feature in picked for feature in FEATURES}
     context |= {name: name == orm for name in ORMS}
     render(TEMPLATES / "project", dest, context)
@@ -220,18 +236,25 @@ def startproject(
     click.echo("  uv run quart run\n")
 
 
-@cli.command()
+@cli.command("app")
 @click.argument("name", required=False)
-def startapp(name: str | None) -> None:
+def app(name: str | None) -> None:
     """Create an app (a Quart blueprint) inside the current project."""
-    app = to_identifier(name or click.prompt("App name"))
-    if app in RESERVED_APP_NAMES:
-        raise click.BadParameter(f"{app!r} is already used by the project. Pick another name.")
-    root, package = find_project()
+    app_name = to_identifier(name or click.prompt("App name"))
+    if app_name in RESERVED_APP_NAMES:
+        raise click.BadParameter(f"{app_name!r} is already used by the project. Pick another name.")
+    root = find_project()
 
-    app_dir = root / "src" / package / "apps" / app
+    app_dir = root / "src" / "apps" / app_name
     if app_dir.exists():
         raise click.ClickException(f"{app_dir.relative_to(root)}/ already exists.")
 
-    render(TEMPLATES / "app", root, {"project": package, "app": app})
-    click.secho(f"Created app {app}. It is served at /{app}/", fg="green")
+    render(TEMPLATES / "app", root, {"app": app_name})
+    click.secho(f"Created app {app_name}. It is served at /{app_name}/", fg="green")
+
+
+# The 3.x command names still work, hidden from --help.
+for old_name, command in (("startproject", new), ("startapp", app)):
+    alias = copy.copy(command)
+    alias.hidden = True
+    cli.add_command(alias, old_name)

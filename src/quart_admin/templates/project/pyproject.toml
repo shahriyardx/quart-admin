@@ -29,9 +29,9 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]
 
-[build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
+# The app runs from this folder; it is not installed as a package.
+[tool.uv]
+package = false
 
 [tool.ruff]
 line-length = 100
@@ -48,10 +48,11 @@ typeCheckingMode = "standard"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+pythonpath = ["."]
 [% if mizzle %]
 
 [tool.mizzle]
-schema = "[[ project ]].models"
+schema = "src.models"
 out = "migrations"
 url_env = "QUART_DATABASE_URL"
 [% endif %]
@@ -59,6 +60,7 @@ url_env = "QUART_DATABASE_URL"
 
 [tool.alembic]
 script_location = "%(here)s/migrations"
+prepend_sys_path = ["."]
 
 # New migrations are linted and formatted, so they pass CI.
 [% raw %]

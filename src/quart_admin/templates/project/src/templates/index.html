@@ -2,7 +2,7 @@
 
 {% block content %}
 <h1>It works.</h1>
-<p>Edit <code>src/[[ project ]]/views.py</code> to change this page.</p>
+<p>Edit <code>src/views.py</code> to change this page.</p>
 
 <h2>What's inside</h2>
 <ul>
@@ -16,6 +16,6 @@
   <li><strong>API:</strong> validated JSON endpoints with <a href="/docs">interactive docs</a>.</li>
 [% endif %]
   <li><strong>Health check:</strong> <a href="{{ url_for('main.health') }}">/health</a></li>
-  <li><strong>Apps:</strong> add a feature with <code>quart-admin startapp NAME</code>.</li>
+  <li><strong>Apps:</strong> add a feature with <code>quart-admin app NAME</code>.</li>
 </ul>
 {% endblock %}

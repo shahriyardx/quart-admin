@@ -10,15 +10,15 @@ Tables live in models.py.
 from mizzle import Database
 from quart import Quart, current_app
 
-DEFAULT_DATABASE_URL = "postgresql://app:app@localhost:5432/app"
-
 
 def init_app(app: Quart) -> None:
-    app.config.setdefault("DATABASE_URL", DEFAULT_DATABASE_URL)
+    url = app.config.get("DATABASE_URL")
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set. Set QUART_DATABASE_URL (see .env.example).")
 
     @app.before_serving
     async def connect() -> None:
-        app.extensions["db"] = await Database.connect(app.config["DATABASE_URL"])
+        app.extensions["db"] = await Database.connect(url)
 
     @app.after_serving
     async def close() -> None:

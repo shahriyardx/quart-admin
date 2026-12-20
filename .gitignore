@@ -8,6 +8,12 @@ dist/
 .ruff_cache/
 .env
 
+# local scratch projects made while testing
+/test/
+
 # superpowers (local only)
 docs/superpowers/
 .superpowers/
+
+# local test projects
+/test/

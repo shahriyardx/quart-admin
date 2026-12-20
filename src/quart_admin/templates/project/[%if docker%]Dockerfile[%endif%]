@@ -17,9 +17,9 @@ ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
 
 [% if mizzle %]
-CMD ["sh", "-c", "mizzle migrate && exec hypercorn '[[ project ]]:create_app()' --bind 0.0.0.0:8000 --access-logfile -"]
+CMD ["sh", "-c", "mizzle migrate && exec hypercorn 'src:create_app()' --bind 0.0.0.0:8000 --access-logfile -"]
 [% elif sqlalchemy %]
-CMD ["sh", "-c", "alembic upgrade head && exec hypercorn '[[ project ]]:create_app()' --bind 0.0.0.0:8000 --access-logfile -"]
+CMD ["sh", "-c", "alembic upgrade head && exec hypercorn 'src:create_app()' --bind 0.0.0.0:8000 --access-logfile -"]
 [% else %]
-CMD ["hypercorn", "[[ project ]]:create_app()", "--bind", "0.0.0.0:8000", "--access-logfile", "-"]
+CMD ["hypercorn", "src:create_app()", "--bind", "0.0.0.0:8000", "--access-logfile", "-"]
 [% endif %]

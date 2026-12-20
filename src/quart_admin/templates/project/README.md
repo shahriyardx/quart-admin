@@ -24,7 +24,7 @@ uv run quart run              # http://localhost:5000
 uv run pytest             # tests
 uv run ruff check --fix   # lint
 uv run ruff format        # format
-quart-admin startapp NAME # add a feature app, served at /NAME/
+quart-admin app NAME      # add a feature app, served at /NAME/
 ```
 [% if ci %]
 
@@ -37,22 +37,22 @@ uvx pre-commit install
 
 ## What's inside
 
-- `src/[[ project ]]/__init__.py`: `create_app()` builds the app.
-- `src/[[ project ]]/views.py`: the home page, `/health`, and error pages.
-- `src/[[ project ]]/csrf.py`: CSRF protection for every form.
-- `src/[[ project ]]/apps/`: feature apps. Each one is registered automatically.
+- `src/__init__.py`: `create_app()` builds the app.
+- `src/views.py`: the home page, `/health`, and error pages.
+- `src/csrf.py`: CSRF protection for every form.
+- `src/apps/`: feature apps. Each one is registered automatically.
 [% if mizzle %]
-- `src/[[ project ]]/db.py` and `models.py`: [mizzle](https://mizzle.readthedocs.io) setup and tables (PostgreSQL).
+- `src/db.py` and `models.py`: [mizzle](https://mizzle.readthedocs.io) setup and tables (PostgreSQL).
 - `migrations/`: mizzle migrations.
 [% elif sqlalchemy %]
-- `src/[[ project ]]/db.py` and `models.py`: SQLAlchemy (async) setup and models.
+- `src/db.py` and `models.py`: SQLAlchemy (async) setup and models.
 - `migrations/`: Alembic migrations.
 [% endif %]
 [% if auth %]
-- `src/[[ project ]]/auth.py`: signup, login and logout with [quart-auth](https://quart-auth.readthedocs.io). Login and signup are rate-limited.
+- `src/auth.py`: signup, login and logout with [quart-auth](https://quart-auth.readthedocs.io). Login and signup are rate-limited.
 [% endif %]
 [% if api %]
-- `src/[[ project ]]/api.py`: a JSON API with [quart-schema](https://quart-schema.readthedocs.io). Docs are at `/docs`, `/scalar` and `/redocs`.
+- `src/api.py`: a JSON API with [quart-schema](https://quart-schema.readthedocs.io). Docs are at `/docs`, `/scalar` and `/redocs`.
 [% endif %]
 [% if mizzle %]
 
@@ -104,6 +104,9 @@ For a fresh clone, copy `.env.example` to `.env` and set a new secret.
 [% elif sqlalchemy %]
 | `QUART_DATABASE_URL` | Database to use. Default: `sqlite+aiosqlite:///app.db`. |
 [% endif %]
+[% if db and docker %]
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | The Postgres server that `docker compose` starts. The password is random. |
+[% endif %]
 [% if api %]
 | `QUART_CORS_ORIGINS` | Sites that may call the API from a browser: `*` or a JSON list. |
 [% endif %]
@@ -129,5 +132,5 @@ uv run mizzle migrate
 [% elif sqlalchemy %]
 uv run alembic upgrade head
 [% endif %]
-QUART_SECRET_KEY=... uv run hypercorn "[[ project ]]:create_app()" --bind 0.0.0.0:8000
+QUART_SECRET_KEY=... uv run hypercorn "src:create_app()" --bind 0.0.0.0:8000
 ```

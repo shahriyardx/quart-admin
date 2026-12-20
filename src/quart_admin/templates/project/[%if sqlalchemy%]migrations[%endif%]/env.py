@@ -11,14 +11,16 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-import [[ project ]]
-from [[ project ]].db import DEFAULT_DATABASE_URL, Base
+import src
+from src.db import Base
 
 load_dotenv()
-url = os.environ.get("QUART_DATABASE_URL", DEFAULT_DATABASE_URL)
+url = os.environ.get("QUART_DATABASE_URL", "")
+if not url:
+    raise RuntimeError("QUART_DATABASE_URL is not set. Set it in .env (see .env.example).")
 
 # Import every module of the project, so every model is registered on Base.metadata.
-for module in pkgutil.walk_packages([[ project ]].__path__, f"{[[ project ]].__name__}."):
+for module in pkgutil.walk_packages(src.__path__, "src."):
     importlib.import_module(module.name)
 
 options = {

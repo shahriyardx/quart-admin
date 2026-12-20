@@ -1,11 +1,19 @@
 QUART_SECRET_KEY=[[ secret ]]
 QUART_DEBUG=true
+[% if db and docker %]
+# The Postgres server that docker compose starts.
+POSTGRES_USER=app
+POSTGRES_PASSWORD=[[ db_password ]]
+POSTGRES_DB=app
+[% endif %]
 [% if mizzle %]
 [% if docker %]
 # Start Postgres with: docker compose up -d db
+[% else %]
+# Point these at your PostgreSQL server.
 [% endif %]
-QUART_DATABASE_URL=postgresql://app:app@localhost:5432/app
-QUART_TEST_DATABASE_URL=postgresql://app:app@localhost:5432/app_test
+QUART_DATABASE_URL=postgresql://app:[[ db_password ]]@localhost:5432/app
+QUART_TEST_DATABASE_URL=postgresql://app:[[ db_password ]]@localhost:5432/app_test
 [% elif sqlalchemy %]
 QUART_DATABASE_URL=sqlite+aiosqlite:///app.db
 [% endif %]

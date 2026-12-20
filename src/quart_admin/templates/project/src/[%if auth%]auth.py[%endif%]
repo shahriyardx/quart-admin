@@ -1,5 +1,6 @@
 """Signup, login, logout and an example page that needs login."""
 
+import re
 from datetime import timedelta
 
 [% if mizzle %]
@@ -42,8 +43,11 @@ async def get_user() -> User | None:
 
 def safe_next(target: str | None) -> str:
     """Only redirect to paths on this site, never to another site."""
-    if target and target.startswith("/") and target[1:2] not in ("/", "\\"):
-        return target
+    if target:
+        # Browsers drop tabs and newlines and read "\" as "/", so check what they will see.
+        path = re.sub(r"[\t\r\n]", "", target).replace("\\", "/")
+        if path.startswith("/") and not path.startswith("//"):
+            return path
     return url_for("main.index")
 
 

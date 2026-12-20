@@ -43,18 +43,18 @@ def make_project(
     if orm:
         args.append(f"--orm={orm}")
     runner = CliRunner()
-    result = runner.invoke(cli, ["startproject", "My Site", "--no-git", *args])
+    result = runner.invoke(cli, ["new", "My Site", "--no-git", *args])
     assert result.exit_code == 0, result.output
 
     root = tmp_path / "my-site"
-    monkeypatch.chdir(root / "src")  # startapp must also work from a subfolder
-    result = runner.invoke(cli, ["startapp", "blog"])
+    monkeypatch.chdir(root / "src")  # `app` must also work from a subfolder
+    result = runner.invoke(cli, ["app", "blog"])
     assert result.exit_code == 0, result.output
     return root
 
 
 def run_checks(root: Path, orm: str | None) -> None:
-    env = {**os.environ, "PYTHONPATH": str(root / "src")}
+    env = {**os.environ, "PYTHONPATH": str(root)}
     commands = [
         ["pytest", "-q", "-p", "no:cacheprovider"],
         ["ruff", "check", "--no-cache"],
@@ -101,9 +101,9 @@ def test_generated_project_passes_its_own_checks(tmp_path, monkeypatch, combo: C
             assert "[%" not in text and "[[ " not in text, path
 
     expected = {
-        "db": "src/my_site/db.py",
-        "auth": "src/my_site/auth.py",
-        "api": "src/my_site/api.py",
+        "db": "src/db.py",
+        "auth": "src/auth.py",
+        "api": "src/api.py",
         "docker": "Dockerfile",
         "ci": ".github/workflows/ci.yml",
     }
@@ -127,30 +127,30 @@ def test_secret_key_is_random(tmp_path, monkeypatch):
 
 def test_no_terminal_means_every_feature(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["startproject", "site", "--no-git"])
+    result = CliRunner().invoke(cli, ["new", "site", "--no-git"])
     assert result.exit_code == 0, result.output
     assert "db (sqlalchemy), auth, api, docker, ci" in result.output
 
 
 def test_auth_turns_on_database(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["startproject", "site", "--no-git", "-f", "auth"])
+    result = CliRunner().invoke(cli, ["new", "site", "--no-git", "-f", "auth"])
     assert "auth needs db" in result.output
-    assert (tmp_path / "site" / "src" / "site" / "db.py").exists()
+    assert (tmp_path / "site" / "src" / "db.py").exists()
 
 
 def test_menu_options_conflict(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["startproject", "site", "--yes", "--minimal"])
+    result = CliRunner().invoke(cli, ["new", "site", "--yes", "--minimal"])
     assert result.exit_code != 0 and "only one of" in result.output
 
 
-def test_startproject_refuses_non_empty_folder(tmp_path, monkeypatch):
+def test_new_refuses_non_empty_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "site").mkdir()
     (tmp_path / "site" / "keep.txt").write_text("x")
     runner = CliRunner()
-    args = ["startproject", "site", "--no-git", "--minimal"]
+    args = ["new", "site", "--no-git", "--minimal"]
 
     result = runner.invoke(cli, args)
     assert result.exit_code != 0 and "--force" in result.output
@@ -162,14 +162,23 @@ def test_startproject_refuses_non_empty_folder(tmp_path, monkeypatch):
     assert result.exit_code == 0 and not (tmp_path / "site" / "keep.txt").exists()
 
 
-def test_startapp_rejects_reserved_and_existing_names(tmp_path, monkeypatch):
+def test_app_rejects_reserved_and_existing_names(tmp_path, monkeypatch):
     make_project(tmp_path, monkeypatch, ())
     runner = CliRunner()
-    assert "already used" in runner.invoke(cli, ["startapp", "auth"]).output
-    assert "already exists" in runner.invoke(cli, ["startapp", "blog"]).output
+    assert "already used" in runner.invoke(cli, ["app", "auth"]).output
+    assert "already exists" in runner.invoke(cli, ["app", "blog"]).output
 
 
-def test_startapp_outside_project(tmp_path, monkeypatch):
+def test_app_outside_project(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(cli, ["startapp", "blog"])
+    result = CliRunner().invoke(cli, ["app", "blog"])
     assert result.exit_code != 0 and "No quart-admin project" in result.output
+
+
+def test_old_command_names_still_work(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+    assert runner.invoke(cli, ["startproject", "site", "--no-git", "--minimal"]).exit_code == 0
+    monkeypatch.chdir(tmp_path / "site")
+    assert runner.invoke(cli, ["startapp", "blog"]).exit_code == 0
+    assert "startproject" not in runner.invoke(cli, ["--help"]).output

@@ -1,1 +1,1 @@
-"""Feature apps. Create one with `quart-admin startapp NAME`."""
+"""Feature apps. Create one with `quart-admin app NAME`."""
