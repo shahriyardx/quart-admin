@@ -43,12 +43,12 @@ dev = [
     "quart-auth>=0.11",
     "quart-cors>=0.8",
     "quart-rate-limiter>=0.11",
-    "quart-schema[pydantic]>=0.21",
-    "sqlalchemy[asyncio]>=2.0",
+    "quart-schema[pydantic]>=0.25.0",
+    "sqlalchemy[asyncio]>=2.1.10",
 ]
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.ruff]
