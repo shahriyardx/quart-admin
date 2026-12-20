@@ -23,7 +23,7 @@ jobs:
       QUART_ADMIN_TEST_POSTGRES_URL: postgresql://postgres:pg@localhost:5432
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - run: uv run ruff check
