@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
-## [4.0.0] - Unreleased
+## [4.0.0] - 2026-12-20
 
 A rewrite. Projects are now batteries included, and you pick the parts you want.
 
@@ -48,5 +48,5 @@ A rewrite. Projects are now batteries included, and you pick the parts you want.
 - Last release of the 3.x line: `startproject` and `startapp` with a Django-style
   `urls.py` layout.
 
-[4.0.0]: https://github.com/shahriyardx/quart-admin/compare/v3.0.0...HEAD
+[4.0.0]: https://github.com/shahriyardx/quart-admin/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/shahriyardx/quart-admin/releases/tag/v3.0.0
