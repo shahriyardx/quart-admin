@@ -1,0 +1,2 @@
+QUART_SECRET_KEY=__secret__
+QUART_DEBUG=true

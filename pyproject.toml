@@ -1,0 +1,56 @@
+[project]
+name = "quart-admin"
+version = "4.0.0"
+description = "Create production-ready Quart projects in seconds"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Md Shahriyar Alam", email = "contact@shahriyar.dev" }]
+requires-python = ">=3.11"
+dependencies = ["click>=8.1"]
+keywords = ["quart", "scaffold", "cli", "asyncio", "web"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Code Generators",
+]
+
+[project.scripts]
+quart-admin = "quart_admin.cli:cli"
+
+[project.urls]
+Source = "https://github.com/shahriyardx/quart-admin"
+Issues = "https://github.com/shahriyardx/quart-admin/issues"
+
+[dependency-groups]
+# quart and pytest-asyncio are here so the tests can run the generated project's own test suite.
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "quart>=0.20", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+# Template files contain placeholders; the tests lint the generated output instead.
+extend-exclude = ["src/quart_admin/templates"]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+exclude = ["src/quart_admin/templates", ".venv"]
