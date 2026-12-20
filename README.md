@@ -1,5 +1,10 @@
 # quart-admin
 
+[![CI](https://github.com/shahriyardx/quart-admin/actions/workflows/ci.yml/badge.svg)](https://github.com/shahriyardx/quart-admin/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/quart-admin)](https://pypi.org/project/quart-admin/)
+[![Python](https://img.shields.io/pypi/pyversions/quart-admin)](https://pypi.org/project/quart-admin/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Create production-ready [Quart](https://quart.palletsprojects.com) projects in seconds.
 Batteries included: database, auth, API docs, Docker and CI. Pick only what you need.
 
@@ -68,7 +73,7 @@ With features:
 | Auth | Signup, login, logout and a login-only page with [quart-auth](https://quart-auth.readthedocs.io). Passwords are hashed with scrypt. Login and signup are rate-limited with [quart-rate-limiter](https://github.com/pgjones/quart-rate-limiter). |
 | API | Request and response validation with [quart-schema](https://quart-schema.readthedocs.io), docs at `/docs`, `/scalar` and `/redocs`, and CORS with [quart-cors](https://github.com/pgjones/quart-cors). |
 | Docker | A `Dockerfile` built with uv, and `compose.yaml` that also starts Postgres when Database is on. |
-| CI | A GitHub Actions workflow (lint, tests, migration check) and pre-commit hooks for ruff. |
+| CI | A GitHub Actions workflow (lint, tests, migration check), pre-commit hooks for ruff, and Dependabot to keep dependencies up to date. |
 
 ## Tab completion
 
@@ -99,4 +104,8 @@ Templates live in `src/quart_admin/templates/`. They use Jinja with `[[ ]]` and 
 delimiters, so they never clash with the generated project's own `{{ }}` templates.
 A file or folder whose name renders empty, like `[%if db%]db.py[%endif%]`, is skipped.
 
-To release, push a tag like `v4.0.0`. The release workflow publishes to PyPI.
+To release, update `CHANGELOG.md` and the version in `pyproject.toml`, then push a tag
+like `v4.0.0`. The release workflow tests, publishes to PyPI and creates a GitHub release.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to help, and [SECURITY.md](SECURITY.md) to report a
+security problem.

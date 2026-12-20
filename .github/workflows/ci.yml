@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
 
+# A newer push cancels the run for an older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest

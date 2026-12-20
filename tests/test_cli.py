@@ -105,7 +105,7 @@ def test_generated_project_passes_its_own_checks(tmp_path, monkeypatch, combo: C
         "auth": "src/auth.py",
         "api": "src/api.py",
         "docker": "Dockerfile",
-        "ci": ".github/workflows/ci.yml",
+        "ci": ".github/dependabot.yml",
     }
     for feature, path in expected.items():
         assert (root / path).exists() == (feature in features), path
